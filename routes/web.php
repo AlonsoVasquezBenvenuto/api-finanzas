@@ -12,20 +12,18 @@ use App\Http\Controllers\PresupuestoItemController;
 use App\Http\Controllers\HistorialController;
 use App\Http\Controllers\ReportesController;
 
-
-
 Route::get('/', function () {
     return view('welcome');
-});
+})->name('home');
 
+Route::resource('categorias', CategoriaController::class);
+Route::resource('roles', RolController::class)->parameters(['roles' => 'rol']);
+Route::resource('usuarios', UsuarioController::class);
+Route::resource('cuentas', CuentaController::class);
+Route::resource('presupuestos', PresupuestoController::class);
+Route::resource('movimientos', MovimientoController::class);
+Route::resource('presupuesto-items', PresupuestoItemController::class);
+Route::resource('reportes', ReportesController::class);
 
-Route::resource('categorias', CategoriaController::class)->except(['show']);
-Route::resource('roles', RolController::class)  ->parameters(['roles' => 'rol']) ->except(['show']);
-Route::resource('usuarios', UsuarioController::class)->except(['show']);
-Route::resource('cuentas', CuentaController::class)->except(['show']);
-Route::resource('presupuestos', PresupuestoController::class)->except(['show']);
-Route::resource('movimientos', MovimientoController::class)->except(['show']);
-Route::resource('presupuesto-items', PresupuestoItemController::class)->except(['show']);
 Route::get('auditorias', [AuditoriaController::class, 'index'])->name('auditorias.index');
 Route::get('historiales', [HistorialController::class, 'index'])->name('historials.index');
-Route::get('reportes', [ReportesController::class, 'index'])->name('reportes.index');

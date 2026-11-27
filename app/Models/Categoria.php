@@ -24,4 +24,16 @@ class Categoria extends Model
         'tipo',
         'visibilidad'
     ];
+
+    public function usuario()
+    {
+        return $this->belongsTo(Usuario::class, 'id_usuario', 'id_usuario');
+    }
+
+    public function padre()
+    {
+        return $this->belongsTo(Categoria::class, 'id_categoria_padre', 'id_categoria');
+    }
+
 }
+

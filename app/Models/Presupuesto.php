@@ -12,4 +12,14 @@ class Presupuesto extends Model
         'id_usuario', 'nombre', 'descripcion', 'monto_total', 
         'fecha_inicio', 'fecha_fin', 'estado', 'visibilidad'
     ];
+
+    public function usuario()
+    {
+        return $this->belongsTo(Usuario::class, 'id_usuario', 'id_usuario');
+    }
+
+    public function items()
+    {
+        return $this->hasMany(PresupuestoItem::class, 'id_presupuesto', 'id_presupuesto');
+    }
 }

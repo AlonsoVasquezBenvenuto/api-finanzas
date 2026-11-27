@@ -1,6 +1,8 @@
 <?php
+
 namespace App\Http\Controllers;
 
+use App\Http\Requests\MovimientoRequest;
 use App\Models\Movimiento;
 use App\Models\Cuenta;
 use App\Models\Usuario;
@@ -14,7 +16,7 @@ class MovimientoController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            return DataTables::eloquent(Movimiento::query())->toJson();
+            return DataTables::eloquent(Movimiento::with(['cuenta', 'categoria']))->toJson();
         }
         return view('movimientos.index');
     }
@@ -28,28 +30,25 @@ class MovimientoController extends Controller
         return view('movimientos.create', compact('usuarios', 'cuentas', 'categorias', 'presupuestos'));
     }
 
-    public function store(Request $request)
+    public function store(MovimientoRequest $request)
     {
-        $request->validate([
-            'id_usuario' => 'required|exists:usuarios,id_usuario',
-            'id_cuenta' => 'required|exists:cuentas,id_cuenta',
-            'tipo' => 'required|string|max:20',
-            'monto' => 'required|numeric|min:0.01',
-            'fecha' => 'required|date',
-            'estado' => 'required|string|max:20',
-            'visibilidad' => 'required|string|max:20',
-        ]);
+        $data = $request->validated();
 
-        // Regla de negocio: Validar saldo si es EGRESO
-        if ($request->tipo === 'EGRESO') {
-            $cuenta = Cuenta::find($request->id_cuenta);
-            if ($cuenta->saldo_actual < $request->monto) {
+        if ($data['tipo'] === 'EGRESO') {
+            $cuenta = Cuenta::find($data['id_cuenta']);
+            if ($cuenta && $cuenta->saldo_actual < $data['monto']) {
                 return back()->withErrors(['monto' => 'Saldo insuficiente en la cuenta.'])->withInput();
             }
         }
 
-        Movimiento::create($request->all());
-        return redirect()->route('movimientos.index')->with('success', 'Movimiento registrado.');
+        Movimiento::create($data);
+        return redirect()->route('movimientos.index')->with('success', 'Movimiento registrado exitosamente.');
+    }
+
+    public function show(Movimiento $movimiento)
+    {
+        $movimiento->load(['usuario', 'cuenta', 'cuentaDestino', 'categoria', 'presupuesto']);
+        return view('movimientos.show', compact('movimiento'));
     }
 
     public function edit(Movimiento $movimiento)
@@ -61,25 +60,15 @@ class MovimientoController extends Controller
         return view('movimientos.edit', compact('movimiento', 'usuarios', 'cuentas', 'categorias', 'presupuestos'));
     }
 
-    public function update(Request $request, Movimiento $movimiento)
+    public function update(MovimientoRequest $request, Movimiento $movimiento)
     {
-        $request->validate([
-            'id_usuario' => 'required|exists:usuarios,id_usuario',
-            'id_cuenta' => 'required|exists:cuentas,id_cuenta',
-            'tipo' => 'required|string|max:20',
-            'monto' => 'required|numeric|min:0.01',
-            'fecha' => 'required|date',
-            'estado' => 'required|string|max:20',
-            'visibilidad' => 'required|string|max:20',
-        ]);
-        
-        $movimiento->update($request->all());
-        return redirect()->route('movimientos.index')->with('success', 'Movimiento actualizado.');
+        $movimiento->update($request->validated());
+        return redirect()->route('movimientos.index')->with('success', 'Movimiento actualizado exitosamente.');
     }
 
     public function destroy(Movimiento $movimiento)
     {
         $movimiento->delete();
-        return response()->json(['success' => 'Movimiento eliminado.']);
+        return response()->json(['success' => 'Movimiento eliminado exitosamente.']);
     }
 }

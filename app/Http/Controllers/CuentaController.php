@@ -1,6 +1,8 @@
 <?php
+
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CuentaRequest;
 use App\Models\Cuenta;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
@@ -11,7 +13,7 @@ class CuentaController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            return DataTables::eloquent(Cuenta::query())->toJson();
+            return DataTables::eloquent(Cuenta::with('usuario'))->toJson();
         }
         return view('cuentas.index');
     }
@@ -22,24 +24,18 @@ class CuentaController extends Controller
         return view('cuentas.create', compact('usuarios'));
     }
 
-    public function store(Request $request)
+    public function store(CuentaRequest $request)
     {
-        $request->validate([
-            'id_usuario' => 'required|exists:usuarios,id_usuario',
-            'nombre' => 'required|string|max:150',
-            'tipo' => 'required|string|max:30',
-            'moneda' => 'required|string|max:3',
-            'saldo_inicial' => 'required|numeric',
-            'visibilidad' => 'required|string|max:20',
-            'estado' => 'required|string|max:20',
-        ]);
-
-        $data = $request->all();
-        $data['saldo_actual'] = $request->saldo_inicial; // El saldo actual inicia igual al inicial
-
+        $data = $request->validated();
+        $data['saldo_actual'] = $data['saldo_inicial'];
         Cuenta::create($data);
+        return redirect()->route('cuentas.index')->with('success', 'Cuenta creada exitosamente.');
+    }
 
-        return redirect()->route('cuentas.index')->with('success', 'Cuenta creada.');
+    public function show(Cuenta $cuenta)
+    {
+        $cuenta->load('usuario');
+        return view('cuentas.show', compact('cuenta'));
     }
 
     public function edit(Cuenta $cuenta)
@@ -48,26 +44,15 @@ class CuentaController extends Controller
         return view('cuentas.edit', compact('cuenta', 'usuarios'));
     }
 
-    public function update(Request $request, Cuenta $cuenta)
+    public function update(CuentaRequest $request, Cuenta $cuenta)
     {
-        $request->validate([
-            'id_usuario' => 'required|exists:usuarios,id_usuario',
-            'nombre' => 'required|string|max:150',
-            'tipo' => 'required|string|max:30',
-            'moneda' => 'required|string|max:3',
-            'saldo_inicial' => 'required|numeric',
-            'visibilidad' => 'required|string|max:20',
-            'estado' => 'required|string|max:20',
-        ]);
-
-        $cuenta->update($request->all());
-
-        return redirect()->route('cuentas.index')->with('success', 'Cuenta actualizada.');
+        $cuenta->update($request->validated());
+        return redirect()->route('cuentas.index')->with('success', 'Cuenta actualizada exitosamente.');
     }
 
     public function destroy(Cuenta $cuenta)
     {
         $cuenta->delete();
-        return response()->json(['success' => 'Cuenta eliminada.']);
+        return response()->json(['success' => 'Cuenta eliminada exitosamente.']);
     }
 }

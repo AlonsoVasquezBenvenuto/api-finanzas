@@ -1,6 +1,8 @@
 <?php
+
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PresupuestoItemRequest;
 use App\Models\PresupuestoItem;
 use App\Models\Presupuesto;
 use App\Models\Categoria;
@@ -12,7 +14,7 @@ class PresupuestoItemController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            return DataTables::eloquent(PresupuestoItem::query())->toJson();
+            return DataTables::eloquent(PresupuestoItem::with(['presupuesto', 'categoria']))->toJson();
         }
         return view('presupuesto-items.index');
     }
@@ -24,16 +26,16 @@ class PresupuestoItemController extends Controller
         return view('presupuesto-items.create', compact('presupuestos', 'categorias'));
     }
 
-    public function store(Request $request)
+    public function store(PresupuestoItemRequest $request)
     {
-        $request->validate([
-            'id_presupuesto' => 'required|exists:presupuestos,id_presupuesto',
-            'id_categoria' => 'required|exists:categorias,id_categoria',
-            'monto_asignado' => 'required|numeric',
-            'monto_ejecutado' => 'required|numeric',
-        ]);
-        PresupuestoItem::create($request->all());
-        return redirect()->route('presupuesto-items.index')->with('success', 'Ítem creado.');
+        PresupuestoItem::create($request->validated());
+        return redirect()->route('presupuesto-items.index')->with('success', 'Ítem creado exitosamente.');
+    }
+
+    public function show(PresupuestoItem $presupuestoItem)
+    {
+        $presupuestoItem->load(['presupuesto', 'categoria']);
+        return view('presupuesto-items.show', compact('presupuestoItem'));
     }
 
     public function edit(PresupuestoItem $presupuestoItem)
@@ -43,21 +45,15 @@ class PresupuestoItemController extends Controller
         return view('presupuesto-items.edit', compact('presupuestoItem', 'presupuestos', 'categorias'));
     }
 
-    public function update(Request $request, PresupuestoItem $presupuestoItem)
+    public function update(PresupuestoItemRequest $request, PresupuestoItem $presupuestoItem)
     {
-        $request->validate([
-            'id_presupuesto' => 'required|exists:presupuestos,id_presupuesto',
-            'id_categoria' => 'required|exists:categorias,id_categoria',
-            'monto_asignado' => 'required|numeric',
-            'monto_ejecutado' => 'required|numeric',
-        ]);
-        $presupuestoItem->update($request->all());
-        return redirect()->route('presupuesto-items.index')->with('success', 'Ítem actualizado.');
+        $presupuestoItem->update($request->validated());
+        return redirect()->route('presupuesto-items.index')->with('success', 'Ítem actualizado exitosamente.');
     }
 
     public function destroy(PresupuestoItem $presupuestoItem)
     {
         $presupuestoItem->delete();
-        return response()->json(['success' => 'Ítem eliminado.']);
+        return response()->json(['success' => 'Ítem eliminado exitosamente.']);
     }
 }
