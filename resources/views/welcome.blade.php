@@ -22,8 +22,14 @@
             <span class="text-xl font-bold tracking-wide">Finanzas API</span>
         </div>
         <span class="text-xs bg-indigo-500/20 text-indigo-300 px-3 py-1 rounded-full border border-indigo-500/30">
-            v1.0.0
+            v2.0.0
         </span>
+
+        <div class="mt-8">
+            <a href="{{ route('cuentas.index') }}" class="inline-flex items-center px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl shadow-lg transition">
+                Ingresar al Sistema CRUD →
+            </a>
+        </div>
     </header>
 
 
