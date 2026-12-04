@@ -1,0 +1,252 @@
+-- 1. Crear el usuario específico para la base de datos
+CREATE USER avasquez WITH LOGIN PASSWORD 'f8t344$&9Cz7gI8C*kte';
+ALTER USER avasquez CREATEDB;
+
+-- 2. Crear la base de datos asignando como propietario a avasquez
+CREATE DATABASE api_finanzas OWNER avasquez ENCODING 'UTF8';
+
+-- 3. Asignar todos los privilegios sobre la base de datos
+GRANT ALL PRIVILEGES ON DATABASE api_finanzas TO avasquez;
+
+-- 4. Conectarse a la base de datos y otorgar permisos sobre el esquema public (PostgreSQL 15+)
+\c api_finanzas
+
+GRANT ALL ON SCHEMA public TO avasquez;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO avasquez;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO avasquez;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO avasquez;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO avasquez;
+
+-- Creación de la base de datos
+CREATE DATABASE api_finanzas OWNER avasquez ENCODING 'UTF8';
+
+\c api_finanzas
+
+-- ==========================================
+-- Tablas base del framework Laravel
+-- ==========================================
+CREATE TABLE users (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    email_verified_at TIMESTAMP NULL,
+    password VARCHAR(255) NOT NULL,
+    remember_token VARCHAR(100) NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL
+);
+
+CREATE TABLE password_reset_tokens (
+    email VARCHAR(255) PRIMARY KEY,
+    token VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NULL
+);
+
+CREATE TABLE sessions (
+    id VARCHAR(255) PRIMARY KEY,
+    user_id BIGINT NULL,
+    ip_address VARCHAR(45) NULL,
+    user_agent TEXT NULL,
+    payload TEXT NOT NULL,
+    last_activity INTEGER NOT NULL
+);
+CREATE INDEX sessions_user_id_index ON sessions (user_id);
+CREATE INDEX sessions_last_activity_index ON sessions (last_activity);
+
+CREATE TABLE cache (
+    key VARCHAR(255) PRIMARY KEY,
+    value TEXT NOT NULL,
+    expiration BIGINT NOT NULL
+);
+CREATE INDEX cache_expiration_index ON cache (expiration);
+
+CREATE TABLE cache_locks (
+    key VARCHAR(255) PRIMARY KEY,
+    owner VARCHAR(255) NOT NULL,
+    expiration BIGINT NOT NULL
+);
+CREATE INDEX cache_locks_expiration_index ON cache_locks (expiration);
+
+CREATE TABLE jobs (
+    id BIGSERIAL PRIMARY KEY,
+    queue VARCHAR(255) NOT NULL,
+    payload TEXT NOT NULL,
+    attempts SMALLINT NOT NULL,
+    reserved_at INTEGER NULL,
+    available_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX jobs_queue_index ON jobs (queue);
+
+CREATE TABLE job_batches (
+    id VARCHAR(255) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    total_jobs INTEGER NOT NULL,
+    pending_jobs INTEGER NOT NULL,
+    failed_jobs INTEGER NOT NULL,
+    failed_job_ids TEXT NOT NULL,
+    options TEXT NULL,
+    cancelled_at INTEGER NULL,
+    created_at INTEGER NOT NULL,
+    finished_at INTEGER NULL
+);
+
+CREATE TABLE failed_jobs (
+    id BIGSERIAL PRIMARY KEY,
+    uuid VARCHAR(255) NOT NULL UNIQUE,
+    connection TEXT NOT NULL,
+    queue TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    exception TEXT NOT NULL,
+    failed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX failed_jobs_connection_queue_failed_at_index ON failed_jobs (connection, queue, failed_at);
+
+CREATE TABLE api_finanzas (
+    id BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL
+);
+
+-- ==========================================
+-- Tablas del modelo de negocio Finanzas API
+-- ==========================================
+CREATE TABLE rol (
+    rol_id BIGSERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE,
+    description VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    read_at TIMESTAMP NULL,
+    deleted_at TIMESTAMP NULL
+);
+
+CREATE TABLE usuarios (
+    id_usuario BIGSERIAL PRIMARY KEY,
+    rol_id BIGINT NOT NULL REFERENCES rol(rol_id),
+    nombre VARCHAR(150) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    estado VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    read_at TIMESTAMP NULL,
+    deleted_at TIMESTAMP NULL
+);
+
+CREATE TABLE cuentas (
+    id_cuenta BIGSERIAL PRIMARY KEY,
+    id_usuario BIGINT NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    nombre VARCHAR(150) NOT NULL,
+    tipo VARCHAR(30) NOT NULL,
+    moneda VARCHAR(3) NOT NULL,
+    saldo_inicial NUMERIC(14, 2) NOT NULL,
+    saldo_actual NUMERIC(14, 2) NOT NULL,
+    visibilidad VARCHAR(20) NOT NULL,
+    estado VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    read_at TIMESTAMP NULL,
+    deleted_at TIMESTAMP NULL
+);
+
+CREATE TABLE categorias (
+    id_categoria BIGSERIAL PRIMARY KEY,
+    id_usuario BIGINT NULL REFERENCES usuarios(id_usuario) ON DELETE SET NULL,
+    id_categoria_padre BIGINT NULL REFERENCES categorias(id_categoria) ON DELETE SET NULL,
+    nombre VARCHAR(150) NOT NULL,
+    tipo VARCHAR(20) NOT NULL,
+    visibilidad VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    deleted_at TIMESTAMP NULL
+);
+
+CREATE TABLE presupuestos (
+    id_presupuesto BIGSERIAL PRIMARY KEY,
+    id_usuario BIGINT NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    nombre VARCHAR(150) NOT NULL,
+    descripcion TEXT NULL,
+    monto_total NUMERIC(14, 2) NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NOT NULL,
+    estado VARCHAR(20) NOT NULL,
+    visibilidad VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    read_at TIMESTAMP NULL,
+    deleted_at TIMESTAMP NULL
+);
+
+CREATE TABLE presupuesto_items (
+    id_presupuesto_item BIGSERIAL PRIMARY KEY,
+    id_presupuesto BIGINT NOT NULL REFERENCES presupuestos(id_presupuesto) ON DELETE CASCADE,
+    id_categoria BIGINT NOT NULL REFERENCES categorias(id_categoria),
+    monto_asignado NUMERIC(14, 2) NOT NULL,
+    monto_ejecutado NUMERIC(14, 2) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    UNIQUE (id_presupuesto, id_categoria)
+);
+
+CREATE TABLE movimientos (
+    id_movimiento BIGSERIAL PRIMARY KEY,
+    id_usuario BIGINT NOT NULL REFERENCES usuarios(id_usuario),
+    id_cuenta BIGINT NOT NULL REFERENCES cuentas(id_cuenta),
+    id_cuenta_destino BIGINT NULL REFERENCES cuentas(id_cuenta),
+    id_categoria BIGINT NULL REFERENCES categorias(id_categoria),
+    id_presupuesto BIGINT NULL REFERENCES presupuestos(id_presupuesto),
+    tipo VARCHAR(20) NOT NULL,
+    monto NUMERIC(14, 2) NOT NULL,
+    tasa_cambio NUMERIC(18, 8) NULL,
+    fecha TIMESTAMP NOT NULL,
+    descripcion TEXT NULL,
+    estado VARCHAR(20) NOT NULL,
+    visibilidad VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+    deleted_at TIMESTAMP NULL
+);
+
+CREATE TABLE auditorias (
+    id_auditoria BIGSERIAL PRIMARY KEY,
+    id_usuario BIGINT NULL REFERENCES usuarios(id_usuario) ON DELETE SET NULL,
+    evento VARCHAR(100) NOT NULL,
+    entidad_tipo VARCHAR(50) NOT NULL,
+    entidad_id BIGINT NOT NULL,
+    datos_anteriores TEXT NULL,
+    datos_nuevos TEXT NULL,
+    ip VARCHAR(45) NULL,
+    user_agent TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE historials (
+    id_historial_estado BIGSERIAL PRIMARY KEY,
+    id_usuario BIGINT NULL REFERENCES usuarios(id_usuario) ON DELETE SET NULL,
+    entidad_tipo VARCHAR(50) NOT NULL,
+    entidad_id BIGINT NOT NULL,
+    estado_anterior VARCHAR(30) NULL,
+    estado_nuevo VARCHAR(30) NOT NULL,
+    motivo TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE reportes (
+    id_reporte_guardado BIGSERIAL PRIMARY KEY,
+    id_usuario BIGINT NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    nombre VARCHAR(150) NOT NULL,
+    tipo VARCHAR(50) NOT NULL,
+    parametros TEXT NOT NULL,
+    visibilidad VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (id_usuario, nombre)
+);
+
+-- ==========================================
+-- Asignación de privilegios al usuario avasquez
+-- ==========================================
+GRANT ALL PRIVILEGES ON DATABASE api_finanzas TO avasquez;
+GRANT ALL ON SCHEMA public TO avasquez;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO avasquez;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO avasquez;
