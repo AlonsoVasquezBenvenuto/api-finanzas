@@ -1,5 +1,12 @@
 <?php
-namespace App\Models;
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\PresupuestoItems; 
+use App\Http\Requests\StorePresupuestoItemRequest;
+use App\Http\Requests\UpdatePresupuestoItemRequest;
+use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Model;
 
 class PresupuestoItem extends Model
